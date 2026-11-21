@@ -1,36 +1,100 @@
-import { Offcanvas, ListGroup, Button, InputGroup, Form, Alert } from 'react-bootstrap'
+import { useEffect, useState } from 'react'
+import { Offcanvas, ListGroup, Button, InputGroup, Form, Alert, Spinner } from 'react-bootstrap'
 import { Link } from 'react-router'
-import { obtenerProductos } from '../data/adminDatos.js'
+import { listarProductos } from '../servicios/productos.js'
+import { crearBoleta } from '../servicios/boletas.js'
+import { mensajeDeError } from '../servicios/errores.js'
 import { formatearPrecio } from '../utils/formato.js'
 
-function Carrito({ mostrar, onCerrar, carrito, onCambiarCantidad, onQuitar, onVaciar }) {
-  // Sin useState a propósito: este panel siempre está montado, y así
-  // siempre ve los precios y el stock más recientes guardados por el admin.
-  const productos = obtenerProductos()
+function Carrito({ mostrar, onCerrar, sesion, carrito, onCambiarCantidad, onQuitar, onVaciar }) {
+  const [productos, setProductos] = useState([])
+  const [cargando, setCargando] = useState(false)
+  const [error, setError] = useState(null)
+  const [enviando, setEnviando] = useState(false)
+  const [pedido, setPedido] = useState(null)
 
-  // Dato derivado: une cada línea del carrito con los datos ACTUALES del producto
+  useEffect(() => {
+    if (!mostrar) return
+    let ignorar = false
+    async function cargar() {
+      setCargando(true)
+      setError(null)
+      try {
+        const datos = await listarProductos()
+        if (!ignorar) setProductos(datos)
+      } catch (e) {
+        if (!ignorar) setError(mensajeDeError(e))
+      } finally {
+        if (!ignorar) setCargando(false)
+      }
+    }
+    cargar()
+    return () => {
+      ignorar = true
+    }
+  }, [mostrar])
+
   const lineas = carrito
     .map((item) => ({
       producto: productos.find((p) => p.codigo === item.codigo),
       cantidad: item.cantidad,
     }))
-    .filter((linea) => linea.producto) // si el producto ya no existe, se omite
+    .filter((linea) => linea.producto)
 
   const subtotal = lineas.reduce(
     (suma, linea) => suma + linea.producto.precio * linea.cantidad,
     0,
   )
-  // Si el admin bajó el stock y ahora hay más unidades en el carrito que disponibles
   const hayProblemas = lineas.some((linea) => linea.cantidad > linea.producto.stock)
 
+  const puedeComprar = !!sesion && sesion.tipo !== 'Vendedor'
+
+  function cerrar() {
+    setPedido(null)
+    onCerrar()
+  }
+
+  async function pagar() {
+    setEnviando(true)
+    setError(null)
+    try {
+      const confirmado = await crearBoleta(lineas)
+      setPedido(confirmado)
+      onVaciar()
+    } catch (e) {
+      setError(mensajeDeError(e))
+    } finally {
+      setEnviando(false)
+    }
+  }
+
   return (
-    <Offcanvas show={mostrar} onHide={onCerrar} placement="end">
+    <Offcanvas show={mostrar} onHide={cerrar} placement="end">
       <Offcanvas.Header closeButton>
         <Offcanvas.Title>🛒 Tu carrito</Offcanvas.Title>
       </Offcanvas.Header>
       <Offcanvas.Body>
-        {lineas.length === 0 ? (
-          <p className="text-muted">Todavía no agregas productos.</p>
+        {pedido ? (
+          <Alert variant="success">
+            <Alert.Heading className="h6">¡Compra realizada!</Alert.Heading>
+            <p className="mb-0">
+              Boleta n.º {pedido.id}: {pedido.unidades} unidades por {formatearPrecio(pedido.total)}.
+            </p>
+          </Alert>
+        ) : cargando ? (
+          <div className="text-center py-4">
+            <Spinner animation="border" role="status" size="sm" />
+            <p className="text-muted small mt-2 mb-0">Cargando tu carrito…</p>
+          </div>
+        ) : lineas.length === 0 ? (
+          <>
+            {error && (
+              <Alert variant="danger" className="py-2 small">
+                {error}
+              </Alert>
+            )}
+            <p className="text-muted">Todavía no agregas productos.</p>
+          </>
         ) : (
           <>
             <ListGroup className="mb-3">
@@ -41,7 +105,7 @@ function Carrito({ mostrar, onCerrar, carrito, onCambiarCantidad, onQuitar, onVa
                     <div className="flex-grow-1">
                       <Link
                         to={`/producto/${producto.codigo}`}
-                        onClick={onCerrar}
+                        onClick={cerrar}
                         className="text-decoration-none text-reset fw-semibold"
                       >
                         {producto.nombre}
@@ -101,15 +165,29 @@ function Carrito({ mostrar, onCerrar, carrito, onCambiarCantidad, onQuitar, onVa
               </Alert>
             )}
 
+            {error && (
+              <Alert variant="danger" className="py-2 small">
+                {error}
+              </Alert>
+            )}
+
+            {!sesion && (
+              <Alert variant="info" className="py-2 small">
+                Inicia sesión para pagar. <Link to="/login" onClick={cerrar}>Iniciar sesión</Link>
+              </Alert>
+            )}
+
+            {sesion?.tipo === 'Vendedor' && (
+              <Alert variant="secondary" className="py-2 small">
+                Las cuentas de vendedor no pueden realizar compras.
+              </Alert>
+            )}
+
             <div className="d-grid gap-2">
-              <Button
-                variant="success"
-                disabled={hayProblemas}
-                onClick={() => alert('Esta función de pago se implementará en la próxima entrega.')}
-              >
-                Pagar
+              <Button variant="success" disabled={hayProblemas || enviando || !puedeComprar} onClick={pagar}>
+                {enviando ? 'Enviando…' : 'Pagar'}
               </Button>
-              <Button variant="outline-secondary" onClick={onVaciar}>
+              <Button variant="outline-secondary" disabled={enviando} onClick={onVaciar}>
                 Vaciar carrito
               </Button>
             </div>

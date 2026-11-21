@@ -1,11 +1,4 @@
-/* =========================================
-   mostrar-productos.js
-   Dibuja las tarjetas de producto en la
-   pantalla, recorriendo el arreglo de
-   productos con un for.
-   ========================================= */
 
-// Genera el HTML de una sola tarjeta de producto
 function crearTarjetaProducto(producto) {
   var etiquetaStock = "";
 
@@ -35,7 +28,6 @@ function crearTarjetaProducto(producto) {
   return html;
 }
 
-// Dibuja una lista de productos dentro de un elemento contenedor
 function dibujarListaProductos(idContenedor, listaProductos) {
   var contenedor = document.getElementById(idContenedor);
 
@@ -56,7 +48,6 @@ function dibujarListaProductos(idContenedor, listaProductos) {
   contenedor.innerHTML = htmlCompleto;
 }
 
-// ---------- Pagina de inicio: muestra los primeros 6 productos ----------
 function mostrarProductosDestacados() {
   var contenedor = document.getElementById("productos-destacados");
   if (contenedor === null) {
@@ -71,14 +62,12 @@ function mostrarProductosDestacados() {
   dibujarListaProductos("productos-destacados", destacados);
 }
 
-// ---------- Pagina de productos: muestra todos, con filtros ----------
 function mostrarTodosLosProductos() {
   var contenedor = document.getElementById("lista-productos-completa");
   if (contenedor === null) {
     return;
   }
 
-  // Llenamos el select de categorias sin repetir
   var selectCategoria = document.getElementById("filtro-categoria");
   var categoriasAgregadas = [];
 
@@ -116,14 +105,12 @@ function mostrarTodosLosProductos() {
   aplicarFiltro();
 }
 
-// ---------- Pagina de detalle de producto ----------
 function mostrarDetalleProducto() {
   var contenedor = document.getElementById("detalle-producto");
   if (contenedor === null) {
     return;
   }
 
-  // Sacamos el codigo del producto desde la URL (?codigo=XXX)
   var parametros = new URLSearchParams(window.location.search);
   var codigo = parametros.get("codigo");
   var producto = buscarProductoPorCodigo(codigo);
@@ -172,7 +159,6 @@ function mostrarDetalleProducto() {
     agregarAlCarrito(producto.codigo, cantidad);
   });
 
-  // Productos relacionados: misma categoria, distinto codigo
   var relacionados = [];
   for (var i = 0; i < productos.length; i++) {
     if (productos[i].categoria === producto.categoria && productos[i].codigo !== producto.codigo) {

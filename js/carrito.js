@@ -30,7 +30,6 @@ function agregarAlCarrito(codigo, cantidad) {
 
   for (var i = 0; i < carrito.length; i++) {
     if (carrito[i].codigo === codigo) {
-      // ya esta en el carrito, sumamos la cantidad
       var nuevaCantidad = carrito[i].cantidad + cantidad;
 
       if (nuevaCantidad > producto.stock) {
@@ -55,7 +54,6 @@ function agregarAlCarrito(codigo, cantidad) {
   alert("Producto agregado al carrito.");
 }
 
-// Quita un producto completo del carrito
 function quitarDelCarrito(codigo) {
   var carrito = obtenerCarrito();
   var nuevoCarrito = [];
@@ -69,7 +67,6 @@ function quitarDelCarrito(codigo) {
   guardarCarrito(nuevoCarrito);
 }
 
-// Cambia la cantidad de un producto ya agregado
 function cambiarCantidadCarrito(codigo, nuevaCantidad) {
   var carrito = obtenerCarrito();
 
@@ -87,12 +84,10 @@ function cambiarCantidadCarrito(codigo, nuevaCantidad) {
   guardarCarrito(carrito);
 }
 
-// Vacia el carrito completo
 function vaciarCarrito() {
   guardarCarrito([]);
 }
 
-// Suma cuantas unidades hay en total (para mostrar el numero en el header)
 function contarUnidadesCarrito() {
   var carrito = obtenerCarrito();
   var total = 0;
@@ -102,7 +97,6 @@ function contarUnidadesCarrito() {
   return total;
 }
 
-// Calcula el total a pagar sumando precio x cantidad de cada producto
 function calcularTotalCarrito() {
   var carrito = obtenerCarrito();
   var total = 0;
@@ -117,7 +111,6 @@ function calcularTotalCarrito() {
   return total;
 }
 
-// Actualiza el numerito del carrito que aparece en el header de todas las paginas
 function actualizarContadorCarrito() {
   var elementos = document.querySelectorAll(".contador-carrito");
   var totalUnidades = contarUnidadesCarrito();
@@ -127,7 +120,6 @@ function actualizarContadorCarrito() {
   }
 }
 
-// Apenas carga la pagina, actualizamos el contador
 document.addEventListener("DOMContentLoaded", function () {
   actualizarContadorCarrito();
 });

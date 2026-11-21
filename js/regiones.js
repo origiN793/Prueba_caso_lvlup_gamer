@@ -1,9 +1,3 @@
-/* =========================================
-   regiones.js
-   Arreglo con region y sus comunas, para
-   llenar los selects del formulario de
-   registro y del mantenedor de usuarios.
-   ========================================= */
 
 var regiones = [
   {
@@ -32,7 +26,6 @@ var regiones = [
   }
 ];
 
-// Llena el select de regiones con las opciones del arreglo de arriba
 function llenarSelectRegiones(idSelectRegion) {
   var selectRegion = document.getElementById(idSelectRegion);
   selectRegion.innerHTML = "<option value=''>-- Seleccione la region --</option>";
@@ -45,7 +38,6 @@ function llenarSelectRegiones(idSelectRegion) {
   }
 }
 
-// Cuando cambia la region seleccionada, llena las comunas correspondientes
 function actualizarComunas(idSelectRegion, idSelectComuna) {
   var selectRegion = document.getElementById(idSelectRegion);
   var selectComuna = document.getElementById(idSelectComuna);

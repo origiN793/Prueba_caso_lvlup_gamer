@@ -13,7 +13,6 @@ function Contacto() {
   const [errores, setErrores] = useState({})
   const [enviado, setEnviado] = useState(false)
 
-  // Una sola función para los tres campos: usa el "name" de cada input
   function cambiar(evento) {
     const { name, value } = evento.target
     setValores((actuales) => ({ ...actuales, [name]: value }))
@@ -46,7 +45,6 @@ function Contacto() {
           <Alert variant="success">Tu mensaje fue enviado correctamente.</Alert>
         )}
 
-        {/* noValidate: la validación la hacemos nosotros, no el navegador */}
         <Form onSubmit={enviar} noValidate>
           <Form.Group className="mb-3" controlId="nombre">
             <Form.Label>Nombre completo</Form.Label>

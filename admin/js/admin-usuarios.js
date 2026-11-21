@@ -1,8 +1,3 @@
-/* =========================================
-   admin-usuarios.js
-   Dibuja la tabla de usuarios y maneja el
-   formulario de crear/editar usuario.
-   ========================================= */
 
 function dibujarTablaUsuarios() {
   var cuerpoTabla = document.getElementById("cuerpo-tabla-usuarios");
@@ -51,14 +46,12 @@ function eliminarUsuarioDesdeTabla(id) {
   }
 }
 
-// ---------- Formulario de nuevo/editar usuario ----------
 function inicializarFormularioUsuario() {
   var formulario = document.getElementById("formulario-usuario");
   if (formulario === null) {
     return;
   }
 
-  // Llenamos el select de tipo de usuario
   var selectTipo = document.getElementById("campo-tipo");
   for (var i = 0; i < tiposUsuario.length; i++) {
     var opcion = document.createElement("option");
@@ -67,14 +60,12 @@ function inicializarFormularioUsuario() {
     selectTipo.appendChild(opcion);
   }
 
-  // Llenamos el select de regiones
   llenarSelectRegiones("campo-region");
 
   document.getElementById("campo-region").addEventListener("change", function () {
     actualizarComunas("campo-region", "campo-comuna");
   });
 
-  // Revisamos si venimos a editar
   var parametros = new URLSearchParams(window.location.search);
   var id = parametros.get("id");
   var esEdicion = id !== null;

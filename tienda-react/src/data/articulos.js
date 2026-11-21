@@ -1,5 +1,3 @@
-// Artículos del blog de Level-Up Gamer.
-// Cada párrafo del texto es un elemento del arreglo "parrafos".
 
 const articulos = [
   {

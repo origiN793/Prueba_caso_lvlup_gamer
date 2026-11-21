@@ -1,10 +1,3 @@
-/* =========================================
-   admin-datos.js
-   Guarda y lee los productos y usuarios del
-   panel admin usando el localStorage del
-   navegador. La primera vez que se entra,
-   se cargan datos de ejemplo.
-   ========================================= */
 
 var categorias = [
   "Juegos de Mesa", "Accesorios", "Consolas", "Computadores",
@@ -13,7 +6,6 @@ var categorias = [
 
 var tiposUsuario = ["Administrador", "Vendedor", "Cliente"];
 
-// Se ejecuta apenas carga cualquier pagina del admin
 function inicializarDatosAdmin() {
   if (localStorage.getItem("admin_productos") === null) {
     var listaInicial = [];
@@ -35,7 +27,6 @@ function inicializarDatosAdmin() {
   }
 }
 
-/* ---------- Funciones de productos ---------- */
 
 function obtenerProductosAdmin() {
   return JSON.parse(localStorage.getItem("admin_productos"));
@@ -59,14 +50,12 @@ function guardarUnProductoAdmin(producto) {
   var lista = obtenerProductosAdmin();
 
   if (producto.id) {
-    // es una edicion: buscamos y reemplazamos
     for (var i = 0; i < lista.length; i++) {
       if (lista[i].id === producto.id) {
         lista[i] = producto;
       }
     }
   } else {
-    // es un producto nuevo: le asignamos un id
     var idMasAlto = 0;
     for (var j = 0; j < lista.length; j++) {
       if (lista[j].id > idMasAlto) {
@@ -93,7 +82,6 @@ function eliminarProductoAdmin(id) {
   guardarListaProductosAdmin(nuevaLista);
 }
 
-/* ---------- Funciones de usuarios ---------- */
 
 function obtenerUsuariosAdmin() {
   return JSON.parse(localStorage.getItem("admin_usuarios"));

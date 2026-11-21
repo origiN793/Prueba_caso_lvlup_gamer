@@ -1,8 +1,3 @@
-/* =========================================
-   mostrar-carrito.js
-   Dibuja los productos que estan dentro del
-   carrito de compras y calcula el total.
-   ========================================= */
 
 function dibujarCarrito() {
   var contenedorLista = document.getElementById("lista-carrito");

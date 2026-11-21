@@ -1,12 +1,14 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Card, Form, Button, Row, Col, Alert } from 'react-bootstrap'
+import { Cargando, ErrorCarga } from '../../componentes/EstadoCarga.jsx'
+import { categorias } from '../../data/adminDatos.js'
 import {
-  categorias,
-  buscarProducto,
-  obtenerProductos,
-  guardarProducto,
-} from '../../data/adminDatos.js'
+  obtenerProducto,
+  crearProducto,
+  actualizarProducto,
+} from '../../servicios/productos.js'
+import { mensajeDeError } from '../../servicios/errores.js'
 import { validarTexto, validarNumeroMinimo, validarSeleccion } from '../../utils/validaciones.js'
 
 const VALORES_VACIOS = {
@@ -20,32 +22,64 @@ const VALORES_VACIOS = {
   imagen: '',
 }
 
-function FormularioProducto() {
-  const { id } = useParams() // viene solo en /admin/productos/editar/:id
+function FormularioProducto({ soloLectura = false }) {
+  const { id } = useParams()
   const esEdicion = id !== undefined
   const navegar = useNavigate()
 
-  // Si es edición, buscamos el producto. useParams entrega texto: buscarProducto usa Number(id).
-  const existente = esEdicion ? buscarProducto(id) : null
-
-  const [valores, setValores] = useState(() =>
-    existente
-      ? {
-          codigo: existente.codigo,
-          nombre: existente.nombre,
-          descripcion: existente.descripcion ?? '',
-          precio: String(existente.precio),
-          stock: String(existente.stock),
-          stockCritico: String(existente.stockCritico),
-          categoria: existente.categoria,
-          imagen: existente.imagen,
-        }
-      : VALORES_VACIOS,
-  )
+  const [valores, setValores] = useState(VALORES_VACIOS)
   const [errores, setErrores] = useState({})
+  const [cargando, setCargando] = useState(esEdicion)
+  const [errorCarga, setErrorCarga] = useState(null)
+  const [noExiste, setNoExiste] = useState(false)
+  const [errorGuardar, setErrorGuardar] = useState(null)
+  const [guardando, setGuardando] = useState(false)
+  const [intento, setIntento] = useState(0)
 
-  // Un id inventado (/admin/productos/editar/999) muestra un mensaje claro
-  if (esEdicion && !existente) {
+  useEffect(() => {
+    if (!esEdicion) return
+    let ignorar = false
+    async function cargar() {
+      setCargando(true)
+      setErrorCarga(null)
+      setNoExiste(false)
+      try {
+        const existente = await obtenerProducto(id)
+        if (!ignorar) {
+          setValores({
+            codigo: existente.codigo,
+            nombre: existente.nombre,
+            descripcion: existente.descripcion ?? '',
+            precio: String(existente.precio),
+            stock: String(existente.stock),
+            stockCritico: String(existente.stockCritico),
+            categoria: existente.categoria,
+            imagen: existente.imagen ?? '',
+          })
+        }
+      } catch (e) {
+        if (ignorar) return
+        const estado = e.response?.status
+        if (estado === 404 || estado === 400) {
+          setNoExiste(true)
+        } else {
+          setErrorCarga(mensajeDeError(e))
+        }
+      } finally {
+        if (!ignorar) setCargando(false)
+      }
+    }
+    cargar()
+    return () => {
+      ignorar = true
+    }
+  }, [id, esEdicion, intento])
+
+  if (cargando) {
+    return <Cargando mensaje="Cargando producto…" />
+  }
+
+  if (noExiste) {
     return (
       <>
         <Alert variant="danger">No existe el producto {id}.</Alert>
@@ -56,25 +90,30 @@ function FormularioProducto() {
     )
   }
 
+  if (errorCarga) {
+    return (
+      <ErrorCarga
+        titulo="No pudimos cargar el producto"
+        mensaje={errorCarga}
+        onReintentar={() => setIntento((n) => n + 1)}
+      />
+    )
+  }
+
   function cambiar(evento) {
     const { name, value } = evento.target
     setValores((actuales) => ({ ...actuales, [name]: value }))
   }
 
-  function enviar(evento) {
+  async function enviar(evento) {
     evento.preventDefault()
-
-    // El código no puede repetirse al crear un producto nuevo
-    const codigoRepetido =
-      !esEdicion &&
-      obtenerProductos().some((p) => p.codigo.toLowerCase() === valores.codigo.trim().toLowerCase())
+    if (soloLectura) return
+    setErrorGuardar(null)
 
     const nuevosErrores = {
-      codigo: codigoRepetido
-        ? 'Ya existe un producto con ese código.'
-        : validarTexto(valores.codigo, 'El código', 20),
+      codigo: validarTexto(valores.codigo, 'El código', 20),
       nombre: validarTexto(valores.nombre, 'El nombre', 100),
-      precio: validarNumeroMinimo(valores.precio, 'El precio', 0),
+      precio: validarNumeroMinimo(valores.precio, 'El precio', 1),
       stock: validarNumeroMinimo(valores.stock, 'El stock', 0),
       categoria: validarSeleccion(valores.categoria, 'una categoría'),
     }
@@ -82,8 +121,7 @@ function FormularioProducto() {
 
     if (!Object.values(nuevosErrores).every((mensaje) => mensaje === '')) return
 
-    guardarProducto({
-      id: esEdicion ? Number(id) : null, // sin id = producto nuevo
+    const producto = {
       codigo: valores.codigo.trim(),
       nombre: valores.nombre.trim(),
       descripcion: valores.descripcion.trim(),
@@ -92,21 +130,43 @@ function FormularioProducto() {
       stockCritico: Number(valores.stockCritico) || 0,
       categoria: valores.categoria,
       imagen: valores.imagen.trim() || '/images/example_image.jpg',
-    })
-    navegar('/admin/productos')
+    }
+
+    setGuardando(true)
+    try {
+      if (esEdicion) {
+        await actualizarProducto(id, producto)
+      } else {
+        await crearProducto(producto)
+      }
+      navegar('/admin/productos')
+    } catch (e) {
+      const campos = e.response?.data?.campos ?? {}
+      setErrores(campos)
+      if (Object.keys(campos).length === 0) {
+        setErrorGuardar(mensajeDeError(e))
+      }
+    } finally {
+      setGuardando(false)
+    }
   }
 
   return (
     <>
       <div className="d-flex justify-content-between align-items-center mb-4">
-        <h1 className="h3 mb-0">{esEdicion ? 'Editar producto' : 'Nuevo producto'}</h1>
+        <h1 className="h3 mb-0">{soloLectura ? 'Detalle del producto' : esEdicion ? 'Editar producto' : 'Nuevo producto'}</h1>
         <Button as={Link} to="/admin/productos" variant="outline-secondary" size="sm">
           Volver al listado
         </Button>
       </div>
 
       <Card body className="shadow-sm" style={{ maxWidth: 700 }}>
+        {errorGuardar && (
+          <Alert variant="danger">No se pudo guardar el producto. {errorGuardar}</Alert>
+        )}
+
         <Form onSubmit={enviar} noValidate>
+          <fieldset disabled={soloLectura}>
           <Row>
             <Col md={6}>
               <Form.Group className="mb-3" controlId="codigo">
@@ -116,7 +176,7 @@ function FormularioProducto() {
                   maxLength={20}
                   value={valores.codigo}
                   onChange={cambiar}
-                  readOnly={esEdicion} /* el código no se cambia al editar */
+                  readOnly={esEdicion}
                   isInvalid={!!errores.codigo}
                 />
                 <Form.Control.Feedback type="invalid">{errores.codigo}</Form.Control.Feedback>
@@ -146,7 +206,9 @@ function FormularioProducto() {
               maxLength={500}
               value={valores.descripcion}
               onChange={cambiar}
+              isInvalid={!!errores.descripcion}
             />
+            <Form.Control.Feedback type="invalid">{errores.descripcion}</Form.Control.Feedback>
           </Form.Group>
 
           <Row>
@@ -156,7 +218,7 @@ function FormularioProducto() {
                 <Form.Control
                   type="number"
                   name="precio"
-                  min={0}
+                  min={1}
                   value={valores.precio}
                   onChange={cambiar}
                   isInvalid={!!errores.precio}
@@ -190,7 +252,9 @@ function FormularioProducto() {
                   min={0}
                   value={valores.stockCritico}
                   onChange={cambiar}
+                  isInvalid={!!errores.stockCritico}
                 />
+                <Form.Control.Feedback type="invalid">{errores.stockCritico}</Form.Control.Feedback>
               </Form.Group>
             </Col>
             <Col md={6}>
@@ -221,15 +285,21 @@ function FormularioProducto() {
               placeholder="/images/example_image.jpg"
               value={valores.imagen}
               onChange={cambiar}
+              isInvalid={!!errores.imagen}
             />
+            <Form.Control.Feedback type="invalid">{errores.imagen}</Form.Control.Feedback>
           </Form.Group>
 
+          </fieldset>
+
           <div className="d-flex gap-2">
-            <Button type="submit" variant="success">
-              Guardar producto
-            </Button>
+            {!soloLectura && (
+              <Button type="submit" variant="success" disabled={guardando}>
+                {guardando ? 'Guardando…' : 'Guardar producto'}
+              </Button>
+            )}
             <Button as={Link} to="/admin/productos" variant="outline-secondary">
-              Cancelar
+              {soloLectura ? 'Volver' : 'Cancelar'}
             </Button>
           </div>
         </Form>

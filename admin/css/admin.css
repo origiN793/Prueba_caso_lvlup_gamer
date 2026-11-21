@@ -1,8 +1,3 @@
-/* =========================================
-   admin.css
-   Estilos del panel administrador: un menu
-   lateral fijo y el contenido a la derecha.
-   ========================================= */
 
 * {
   margin: 0;
@@ -22,7 +17,6 @@ a {
   color: #4da6ff;
 }
 
-/* ---------- Menu lateral ---------- */
 .barra-lateral {
   width: 220px;
   background-color: #000000;
@@ -81,7 +75,6 @@ a {
   font-size: 14px;
 }
 
-/* ---------- Contenido principal ---------- */
 .contenido-admin {
   flex: 1;
   padding: 30px;
@@ -123,7 +116,6 @@ a {
   border: 1px solid #ffffff;
 }
 
-/* Tarjetas de estadisticas */
 .tarjetas-estadisticas {
   display: flex;
   gap: 15px;
@@ -153,7 +145,6 @@ a {
   margin-top: 5px;
 }
 
-/* Panel contenedor generico */
 .panel {
   background-color: #1a1a1a;
   border: 1px solid #333333;
@@ -161,7 +152,6 @@ a {
   padding: 20px;
 }
 
-/* Buscador arriba de las tablas */
 .buscador {
   margin-bottom: 15px;
 }
@@ -176,7 +166,6 @@ a {
   border-radius: 4px;
 }
 
-/* Tabla de datos */
 table {
   width: 100%;
   border-collapse: collapse;
@@ -226,7 +215,6 @@ table img {
   color: #ff8080;
 }
 
-/* Formularios del admin */
 .campo {
   margin-bottom: 16px;
 }

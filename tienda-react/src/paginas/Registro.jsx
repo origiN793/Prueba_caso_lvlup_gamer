@@ -4,7 +4,8 @@ import { useState } from 'react'
 import { Container, Card, Form, Button, Alert, Row, Col } from 'react-bootstrap'
 import { Link, useNavigate } from 'react-router'
 import regiones from '../data/regiones.js'
-import { guardarUsuario, obtenerUsuarios } from '../data/adminDatos.js'
+import { registrarCuenta } from '../servicios/auth.js'
+import { mensajeDeError } from '../servicios/errores.js'
 import {
   validarTexto,
   validarRUN,
@@ -32,12 +33,12 @@ function Registro() {
   const [valores, setValores] = useState(VALORES_VACIOS)
   const [errores, setErrores] = useState({})
   const [exito, setExito] = useState(false)
+  const [errorServidor, setErrorServidor] = useState(null)
+  const [enviando, setEnviando] = useState(false)
   const navegar = useNavigate()
 
-  // Dato derivado: las comunas de la región elegida (o ninguna)
   const comunas = regiones.find((r) => r.nombre === valores.region)?.comunas ?? []
 
-  // Sirve para texto, selects y checkbox
   function cambiar(evento) {
     const { name, value, type, checked } = evento.target
     setValores((actuales) => ({
@@ -46,7 +47,6 @@ function Registro() {
     }))
   }
 
-  // Al cambiar de región se borra la comuna anterior
   function cambiarRegion(evento) {
     setValores((actuales) => ({
       ...actuales,
@@ -55,22 +55,15 @@ function Registro() {
     }))
   }
 
-  function enviar(evento) {
+  async function enviar(evento) {
     evento.preventDefault()
-
-    // Revisamos que el RUN y el correo no estén ya registrados
-    const usuarios = obtenerUsuarios()
-    const runIngresado = valores.run.trim().toUpperCase()
-    const runRepetido = usuarios.some((u) => u.run === runIngresado)
-    const correoRepetido = usuarios.some(
-      (u) => u.correo.toLowerCase() === valores.correo.trim().toLowerCase(),
-    )
+    setErrorServidor(null)
 
     const nuevosErrores = {
-      run: runRepetido ? 'Ya existe un usuario registrado con ese RUN.' : validarRUN(valores.run),
+      run: validarRUN(valores.run),
       nombre: validarTexto(valores.nombre, 'El nombre', 50),
       apellidos: validarTexto(valores.apellidos, 'El apellido', 100),
-      correo: correoRepetido ? 'Ya existe una cuenta con ese correo.' : validarCorreo(valores.correo),
+      correo: validarCorreo(valores.correo),
       clave: validarPassword(valores.clave),
       confirmar: validarConfirmacion(valores.clave, valores.confirmar),
       region: validarSeleccion(valores.region, 'una región'),
@@ -82,21 +75,31 @@ function Registro() {
     }
     setErrores(nuevosErrores)
 
-    if (Object.values(nuevosErrores).every((mensaje) => mensaje === '')) {
-      // Se guarda con la misma función que usa el admin: aparecerá en su lista
-      guardarUsuario({
-        id: null, // sin id = usuario nuevo
-        run: runIngresado,
+    if (!Object.values(nuevosErrores).every((mensaje) => mensaje === '')) return
+
+    setEnviando(true)
+    try {
+      await registrarCuenta({
+        run: valores.run.trim().toUpperCase(),
         nombre: valores.nombre.trim(),
         apellidos: valores.apellidos.trim(),
         correo: valores.correo.trim(),
-        tipo: 'Cliente',
+        password: valores.clave,
         region: valores.region,
         comuna: valores.comuna,
         direccion: valores.direccion.trim(),
       })
       setExito(true)
       setTimeout(() => navegar('/login'), 1200)
+    } catch (e) {
+      const campos = e.response?.data?.campos ?? {}
+      const { password, ...resto } = campos
+      setErrores({ ...resto, clave: password })
+      if (Object.keys(campos).length === 0) {
+        setErrorServidor(mensajeDeError(e))
+      }
+    } finally {
+      setEnviando(false)
     }
   }
 
@@ -105,9 +108,8 @@ function Registro() {
       <Card body className="shadow-sm">
         <h1 className="h3 mb-3">Registro Level-Up Gamer</h1>
 
-        {exito && (
-          <Alert variant="success">Cuenta creada correctamente (simulación).</Alert>
-        )}
+        {exito && <Alert variant="success">Cuenta creada correctamente.</Alert>}
+        {errorServidor && <Alert variant="danger">{errorServidor}</Alert>}
 
         <Form onSubmit={enviar} noValidate>
           <Row>
@@ -277,8 +279,8 @@ function Registro() {
             feedbackType="invalid"
           />
 
-          <Button type="submit" variant="success" className="w-100">
-            Registrar
+          <Button type="submit" variant="success" className="w-100" disabled={enviando || exito}>
+            {enviando ? 'Registrando…' : 'Registrar'}
           </Button>
         </Form>
 

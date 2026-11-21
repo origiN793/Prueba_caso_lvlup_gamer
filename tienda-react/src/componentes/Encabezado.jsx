@@ -3,7 +3,6 @@ import { NavLink, useNavigate } from 'react-router'
 import { Navbar, Nav, Container, Button, Badge } from 'react-bootstrap'
 
 function Encabezado({ cantidad, onVerCarrito, sesion, onCerrarSesion }) {
-  // Controla si el menú hamburguesa está abierto
   const [abierta, setAbierta] = useState(false)
   const cerrar = () => setAbierta(false)
   const navegar = useNavigate()
@@ -46,8 +45,10 @@ function Encabezado({ cantidad, onVerCarrito, sesion, onCerrarSesion }) {
               {sesion ? (
                 <>
                   <Navbar.Text className="me-lg-2">Hola, {sesion.nombre}</Navbar.Text>
-                  {sesion.tipo === 'Administrador' && (
-                    <Nav.Link as={NavLink} to="/admin" onClick={cerrar}>Panel admin</Nav.Link>
+                  {(sesion.tipo === 'Administrador' || sesion.tipo === 'Vendedor') && (
+                    <Nav.Link as={NavLink} to="/admin" onClick={cerrar}>
+                      {sesion.tipo === 'Administrador' ? 'Panel admin' : 'Panel vendedor'}
+                    </Nav.Link>
                   )}
                   <Nav.Link onClick={salir}>Cerrar sesión</Nav.Link>
                 </>

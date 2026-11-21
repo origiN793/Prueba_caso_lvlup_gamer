@@ -1,12 +1,41 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { Row, Col, Card, Button, Alert } from 'react-bootstrap'
-import { obtenerProductos, obtenerUsuarios } from '../../data/adminDatos.js'
+import { Cargando, ErrorCarga } from '../../componentes/EstadoCarga.jsx'
+import { listarUsuarios } from '../../servicios/usuarios.js'
+import { listarProductos } from '../../servicios/productos.js'
+import { mensajeDeError } from '../../servicios/errores.js'
 
 function Dashboard() {
-  const productos = obtenerProductos()
-  const usuarios = obtenerUsuarios()
+  const [productos, setProductos] = useState([])
+  const [usuarios, setUsuarios] = useState([])
+  const [cargando, setCargando] = useState(true)
+  const [error, setError] = useState(null)
+  const [intento, setIntento] = useState(0)
 
-  // Dato derivado: un producto está en nivel crítico si su stock es menor o igual al umbral
+  useEffect(() => {
+    let ignorar = false
+    async function cargar() {
+      setCargando(true)
+      setError(null)
+      try {
+        const [listaProductos, listaUsuarios] = await Promise.all([listarProductos(), listarUsuarios()])
+        if (!ignorar) {
+          setProductos(listaProductos)
+          setUsuarios(listaUsuarios)
+        }
+      } catch (e) {
+        if (!ignorar) setError(mensajeDeError(e))
+      } finally {
+        if (!ignorar) setCargando(false)
+      }
+    }
+    cargar()
+    return () => {
+      ignorar = true
+    }
+  }, [intento])
+
   const criticos = productos.filter((p) => p.stock <= p.stockCritico)
 
   return (
@@ -18,47 +47,57 @@ function Dashboard() {
         </Button>
       </div>
 
-      {/* ---------- Alerta de stock crítico ---------- */}
-      {criticos.length > 0 && (
-        <Alert variant="warning">
-          <Alert.Heading className="h6">
-            ⚠️ {criticos.length} {criticos.length === 1 ? 'producto' : 'productos'} con stock crítico
-          </Alert.Heading>
-          <ul className="mb-0">
-            {criticos.map((p) => (
-              <li key={p.id}>
-                <Link to={`/admin/productos/editar/${p.id}`}>{p.nombre}</Link>
-                {' · '}
-                {p.stock === 0 ? 'sin stock' : `quedan ${p.stock}`} (crítico: {p.stockCritico})
-              </li>
-            ))}
-          </ul>
-        </Alert>
-      )}
+      {cargando ? (
+        <Cargando mensaje="Cargando datos…" />
+      ) : error ? (
+        <ErrorCarga
+          titulo="No pudimos cargar los datos"
+          mensaje={error}
+          onReintentar={() => setIntento((n) => n + 1)}
+        />
+      ) : (
+        <>
+          {criticos.length > 0 && (
+            <Alert variant="warning">
+              <Alert.Heading className="h6">
+                ⚠️ {criticos.length} {criticos.length === 1 ? 'producto' : 'productos'} con stock crítico
+              </Alert.Heading>
+              <ul className="mb-0">
+                {criticos.map((p) => (
+                  <li key={p.id}>
+                    <Link to={`/admin/productos/editar/${p.id}`}>{p.nombre}</Link>
+                    {' · '}
+                    {p.stock === 0 ? 'sin stock' : `quedan ${p.stock}`} (crítico: {p.stockCritico})
+                  </li>
+                ))}
+              </ul>
+            </Alert>
+          )}
 
-      {/* ---------- Estadísticas ---------- */}
-      <Row xs={1} md={3} className="g-3 mb-4">
-        <Col>
-          <Card body className="shadow-sm">
-            <div className="text-muted small">Productos activos</div>
-            <div className="fs-2 fw-bold">{productos.length}</div>
-          </Card>
-        </Col>
-        <Col>
-          <Card body className="shadow-sm">
-            <div className="text-muted small">Stock crítico</div>
-            <div className={`fs-2 fw-bold ${criticos.length > 0 ? 'text-danger' : ''}`}>
-              {criticos.length}
-            </div>
-          </Card>
-        </Col>
-        <Col>
-          <Card body className="shadow-sm">
-            <div className="text-muted small">Usuarios registrados</div>
-            <div className="fs-2 fw-bold">{usuarios.length}</div>
-          </Card>
-        </Col>
-      </Row>
+          <Row xs={1} md={3} className="g-3 mb-4">
+            <Col>
+              <Card body className="shadow-sm">
+                <div className="text-muted small">Productos activos</div>
+                <div className="fs-2 fw-bold">{productos.length}</div>
+              </Card>
+            </Col>
+            <Col>
+              <Card body className="shadow-sm">
+                <div className="text-muted small">Stock crítico</div>
+                <div className={`fs-2 fw-bold ${criticos.length > 0 ? 'text-danger' : ''}`}>
+                  {criticos.length}
+                </div>
+              </Card>
+            </Col>
+            <Col>
+              <Card body className="shadow-sm">
+                <div className="text-muted small">Usuarios registrados</div>
+                <div className="fs-2 fw-bold">{usuarios.length}</div>
+              </Card>
+            </Col>
+          </Row>
+        </>
+      )}
 
       <Card body className="shadow-sm">
         <h2 className="h5">Bienvenida</h2>

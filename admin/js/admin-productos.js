@@ -1,8 +1,3 @@
-/* =========================================
-   admin-productos.js
-   Dibuja la tabla de productos y maneja el
-   formulario de crear/editar producto.
-   ========================================= */
 
 function dibujarTablaProductos() {
   var cuerpoTabla = document.getElementById("cuerpo-tabla-productos");
@@ -57,14 +52,12 @@ function eliminarProductoDesdeTabla(id) {
   }
 }
 
-// ---------- Formulario de nuevo/editar producto ----------
 function inicializarFormularioProducto() {
   var formulario = document.getElementById("formulario-producto");
   if (formulario === null) {
     return;
   }
 
-  // Llenamos el select de categorias
   var selectCategoria = document.getElementById("campo-categoria");
   for (var i = 0; i < categorias.length; i++) {
     var opcion = document.createElement("option");
@@ -73,7 +66,6 @@ function inicializarFormularioProducto() {
     selectCategoria.appendChild(opcion);
   }
 
-  // Revisamos si venimos a editar (viene un id en la URL)
   var parametros = new URLSearchParams(window.location.search);
   var id = parametros.get("id");
   var esEdicion = id !== null;

@@ -127,10 +127,8 @@
   <script src="js/validaciones.js"></script>
   <script src="js/menu.js"></script>
   <script>
-    // Llenamos el select de regiones apenas carga la pagina
     llenarSelectRegiones("region");
 
-    // Cuando cambia la region, actualizamos las comunas
     document.getElementById("region").addEventListener("change", function () {
       actualizarComunas("region", "comuna");
     });

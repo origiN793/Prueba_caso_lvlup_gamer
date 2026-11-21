@@ -1,14 +1,37 @@
-import { useState } from 'react'
-import { Container, Row, Col, Card, } from 'react-bootstrap'
+import { useEffect, useState } from 'react'
+import { Container, Row, Col, Card } from 'react-bootstrap'
 import Portada from '../componentes/Portada.jsx'
 import Catalogo from '../componentes/Catalogo.jsx'
-import { obtenerProductos } from '../data/adminDatos.js'
+import { Cargando, ErrorCarga } from '../componentes/EstadoCarga.jsx'
+import { listarProductos } from '../servicios/productos.js'
+import { mensajeDeError } from '../servicios/errores.js'
 
-// Recibe onAgregar desde App para que las tarjetas puedan agregar al carrito.
 function Inicio({ onAgregar }) {
-  // Lee los datos guardados por el admin
-  const [productos] = useState(obtenerProductos)
-  // Los destacados son los primeros 6 productos del arreglo
+  const [productos, setProductos] = useState([])
+  const [cargando, setCargando] = useState(true)
+  const [error, setError] = useState(null)
+  const [intento, setIntento] = useState(0)
+
+  useEffect(() => {
+    let ignorar = false
+    async function cargar() {
+      setCargando(true)
+      setError(null)
+      try {
+        const datos = await listarProductos()
+        if (!ignorar) setProductos(datos)
+      } catch (e) {
+        if (!ignorar) setError(mensajeDeError(e))
+      } finally {
+        if (!ignorar) setCargando(false)
+      }
+    }
+    cargar()
+    return () => {
+      ignorar = true
+    }
+  }, [intento])
+
   const destacados = productos.slice(0, 6)
 
   return (
@@ -16,15 +39,23 @@ function Inicio({ onAgregar }) {
       <Portada />
 
       <Container>
-        {/* ---------- Productos destacados ---------- */}
         <section className="mb-5">
           <div className="d-flex justify-content-between align-items-center mb-3">
             <h2 className="mb-0">Productos destacados</h2>
           </div>
-          <Catalogo productos={destacados} onAgregar={onAgregar} />
+          {cargando ? (
+            <Cargando mensaje="Cargando productos…" />
+          ) : error ? (
+            <ErrorCarga
+              titulo="No pudimos cargar los productos"
+              mensaje={error}
+              onReintentar={() => setIntento((n) => n + 1)}
+            />
+          ) : (
+            <Catalogo productos={destacados} onAgregar={onAgregar} />
+          )}
         </section>
 
-        {/* ---------- Por qué elegirnos ---------- */}
         <section className="mb-5">
           <h2 className="mb-3">Por qué elegirnos</h2>
           <Row xs={1} md={3} className="g-3">

@@ -11,7 +11,6 @@ import {
     validarNumeroMinimo,
 } from './validaciones.js'
 
-// si la funcion devuelve '' significa que el dato es valido
 
 describe('validarNombre', () => {
     it('rechaza un nombre vacío', () => {
@@ -61,7 +60,7 @@ describe('validarCorreo', () => {
     })
 
     it('rechaza mas de 100 caracteres', () => {
-        const largo = 'a'.repeat(95) + '@duoc.cl' // total de 103 caracteres
+        const largo = 'a'.repeat(95) + '@duoc.cl'
         expect(validarCorreo(largo)).toBe('El correo no puede tener más de 100 caracteres.')
     })
 

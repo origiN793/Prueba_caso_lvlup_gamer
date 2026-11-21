@@ -31,7 +31,6 @@ img {
   margin: 0 auto;
 }
 
-/* ---------- Barra de anuncio ---------- */
 .barra-anuncio {
   background-color: #ffb74d;
   color: #222222;
@@ -41,7 +40,6 @@ img {
   font-weight: bold;
 }
 
-/* ---------- Encabezado ---------- */
 .encabezado {
   background-color: #000000;
   padding: 15px 0;

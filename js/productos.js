@@ -1,10 +1,3 @@
-/* =========================================
-   productos.js
-   Aqui guardamos los productos de la tienda
-   en un arreglo. Cada producto es un objeto
-   con sus datos (esto despues se reemplazaria
-   por una base de datos real).
-   ========================================= */
 
 var productos = [
   {
@@ -129,13 +122,10 @@ var productos = [
   }
 ];
 
-// Esta funcion recibe un numero y lo transforma en texto de precio chileno
-// Ejemplo: formatearPrecio(29990) devuelve "$29.990"
 function formatearPrecio(numero) {
   return "$" + numero.toLocaleString("es-CL");
 }
 
-// Busca un producto dentro del arreglo usando su codigo
 function buscarProductoPorCodigo(codigo) {
   for (var i = 0; i < productos.length; i++) {
     if (productos[i].codigo === codigo) {

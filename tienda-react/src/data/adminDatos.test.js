@@ -12,7 +12,6 @@ import {
 } from './adminDatos'
 import productosBase from './productos.js'
 
-// Cada prueba parte con el almacenamiento vacío
 beforeEach(() => {
     localStorage.clear()
 })
@@ -130,7 +129,6 @@ describe('usuarios', () => {
     it('el id nuevo es el más alto + 1, no la cantidad de usuarios', () => {
         eliminarUsuario(1)
         guardarUsuario({ nombre: 'Otro' })
-        // quedaban los ids 2 y 3; el nuevo debe ser 4, no 3
         expect(obtenerUsuarios().map((u) => u.id)).toEqual([2, 3, 4])
     })
 })

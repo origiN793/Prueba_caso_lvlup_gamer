@@ -3,12 +3,9 @@ import { Link, useParams } from 'react-router'
 import articulos from '../data/articulos.js'
 
 function DetalleBlog() {
-  // useParams devuelve SIEMPRE texto: "1", no 1.
   const { id } = useParams()
-  // Por eso se convierte con Number() antes de comparar.
   const articulo = articulos.find((a) => a.id === Number(id))
 
-  // Si el id no existe (por ejemplo /blog/99), mostramos un mensaje claro
   if (!articulo) {
     return (
       <Container className="py-4">

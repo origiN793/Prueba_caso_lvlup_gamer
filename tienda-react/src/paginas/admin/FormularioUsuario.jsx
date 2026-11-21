@@ -1,17 +1,16 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Card, Form, Button, Row, Col, Alert } from 'react-bootstrap'
-import {
-  tiposUsuario,
-  buscarUsuario,
-  obtenerUsuarios,
-  guardarUsuario,
-} from '../../data/adminDatos.js'
+import { Cargando, ErrorCarga } from '../../componentes/EstadoCarga.jsx'
+import { tiposUsuario } from '../../data/adminDatos.js'
 import regiones from '../../data/regiones.js'
+import { obtenerUsuario, crearUsuario, actualizarUsuario } from '../../servicios/usuarios.js'
+import { mensajeDeError } from '../../servicios/errores.js'
 import {
   validarTexto,
   validarRUN,
   validarCorreo,
+  validarPassword,
   validarSeleccion,
 } from '../../utils/validaciones.js'
 
@@ -20,6 +19,7 @@ const VALORES_VACIOS = {
   nombre: '',
   apellidos: '',
   correo: '',
+  password: '',
   tipo: '',
   region: '',
   comuna: '',
@@ -27,32 +27,66 @@ const VALORES_VACIOS = {
 }
 
 function FormularioUsuario() {
-  const { id } = useParams() // viene solo en /admin/usuarios/editar/:id
+  const { id } = useParams()
   const esEdicion = id !== undefined
   const navegar = useNavigate()
 
-  const existente = esEdicion ? buscarUsuario(id) : null
-
-  const [valores, setValores] = useState(() =>
-    existente
-      ? {
-          run: existente.run,
-          nombre: existente.nombre,
-          apellidos: existente.apellidos,
-          correo: existente.correo,
-          tipo: existente.tipo,
-          region: existente.region,
-          comuna: existente.comuna,
-          direccion: existente.direccion,
-        }
-      : VALORES_VACIOS,
-  )
+  const [valores, setValores] = useState(VALORES_VACIOS)
   const [errores, setErrores] = useState({})
+  const [cargando, setCargando] = useState(esEdicion)
+  const [errorCarga, setErrorCarga] = useState(null)
+  const [noExiste, setNoExiste] = useState(false)
+  const [errorGuardar, setErrorGuardar] = useState(null)
+  const [guardando, setGuardando] = useState(false)
+  const [intento, setIntento] = useState(0)
 
-  // Dato derivado: las comunas de la región elegida
+  useEffect(() => {
+    if (!esEdicion) return
+    let ignorar = false
+    async function cargar() {
+      setCargando(true)
+      setErrorCarga(null)
+      setNoExiste(false)
+      try {
+        const existente = await obtenerUsuario(id)
+        if (!ignorar) {
+          setValores({
+            run: existente.run,
+            nombre: existente.nombre,
+            apellidos: existente.apellidos,
+            correo: existente.correo,
+            password: '',
+            tipo: existente.tipo,
+            region: existente.region ?? '',
+            comuna: existente.comuna ?? '',
+            direccion: existente.direccion ?? '',
+          })
+        }
+      } catch (e) {
+        if (ignorar) return
+        const estado = e.response?.status
+        if (estado === 404 || estado === 400) {
+          setNoExiste(true)
+        } else {
+          setErrorCarga(mensajeDeError(e))
+        }
+      } finally {
+        if (!ignorar) setCargando(false)
+      }
+    }
+    cargar()
+    return () => {
+      ignorar = true
+    }
+  }, [id, esEdicion, intento])
+
   const comunas = regiones.find((r) => r.nombre === valores.region)?.comunas ?? []
 
-  if (esEdicion && !existente) {
+  if (cargando) {
+    return <Cargando mensaje="Cargando usuario…" />
+  }
+
+  if (noExiste) {
     return (
       <>
         <Alert variant="danger">No existe el usuario {id}.</Alert>
@@ -63,29 +97,35 @@ function FormularioUsuario() {
     )
   }
 
+  if (errorCarga) {
+    return (
+      <ErrorCarga
+        titulo="No pudimos cargar el usuario"
+        mensaje={errorCarga}
+        onReintentar={() => setIntento((n) => n + 1)}
+      />
+    )
+  }
+
   function cambiar(evento) {
     const { name, value } = evento.target
     setValores((actuales) => ({ ...actuales, [name]: value }))
   }
 
-  // Al cambiar de región se borra la comuna anterior
   function cambiarRegion(evento) {
     setValores((actuales) => ({ ...actuales, region: evento.target.value, comuna: '' }))
   }
 
-  function enviar(evento) {
+  async function enviar(evento) {
     evento.preventDefault()
-
-    // El RUN no puede repetirse al crear un usuario nuevo
-    const runRepetido =
-      !esEdicion &&
-      obtenerUsuarios().some((u) => u.run === valores.run.trim().toUpperCase())
+    setErrorGuardar(null)
 
     const nuevosErrores = {
-      run: runRepetido ? 'Ya existe un usuario con ese RUN.' : validarRUN(valores.run),
+      run: validarRUN(valores.run),
       nombre: validarTexto(valores.nombre, 'El nombre', 50),
       apellidos: validarTexto(valores.apellidos, 'El apellido', 100),
       correo: validarCorreo(valores.correo),
+      password: esEdicion && valores.password === '' ? '' : validarPassword(valores.password),
       tipo: validarSeleccion(valores.tipo, 'un tipo de usuario'),
       region: validarSeleccion(valores.region, 'una región'),
       comuna: validarSeleccion(valores.comuna, 'una comuna'),
@@ -95,18 +135,35 @@ function FormularioUsuario() {
 
     if (!Object.values(nuevosErrores).every((mensaje) => mensaje === '')) return
 
-    guardarUsuario({
-      id: esEdicion ? Number(id) : null, // sin id = usuario nuevo
+    const usuario = {
       run: valores.run.trim().toUpperCase(),
       nombre: valores.nombre.trim(),
       apellidos: valores.apellidos.trim(),
       correo: valores.correo.trim(),
+      password: valores.password,
       tipo: valores.tipo,
       region: valores.region,
       comuna: valores.comuna,
       direccion: valores.direccion.trim(),
-    })
-    navegar('/admin/usuarios')
+    }
+
+    setGuardando(true)
+    try {
+      if (esEdicion) {
+        await actualizarUsuario(id, usuario)
+      } else {
+        await crearUsuario(usuario)
+      }
+      navegar('/admin/usuarios')
+    } catch (e) {
+      const campos = e.response?.data?.campos ?? {}
+      setErrores(campos)
+      if (Object.keys(campos).length === 0) {
+        setErrorGuardar(mensajeDeError(e))
+      }
+    } finally {
+      setGuardando(false)
+    }
   }
 
   return (
@@ -119,6 +176,10 @@ function FormularioUsuario() {
       </div>
 
       <Card body className="shadow-sm" style={{ maxWidth: 720 }}>
+        {errorGuardar && (
+          <Alert variant="danger">No se pudo guardar el usuario. {errorGuardar}</Alert>
+        )}
+
         <Form onSubmit={enviar} noValidate>
           <Row>
             <Col md={6}>
@@ -130,7 +191,7 @@ function FormularioUsuario() {
                   placeholder="19011022K"
                   value={valores.run}
                   onChange={cambiar}
-                  readOnly={esEdicion} /* el RUN no se cambia al editar */
+                  readOnly={esEdicion}
                   isInvalid={!!errores.run}
                 />
                 <Form.Control.Feedback type="invalid">{errores.run}</Form.Control.Feedback>
@@ -183,13 +244,30 @@ function FormularioUsuario() {
 
           <Row>
             <Col md={6}>
+              <Form.Group className="mb-3" controlId="password">
+                <Form.Label>{esEdicion ? 'Contraseña nueva (opcional)' : 'Contraseña'}</Form.Label>
+                <Form.Control
+                  type="password"
+                  name="password"
+                  value={valores.password}
+                  onChange={cambiar}
+                  autoComplete="new-password"
+                  isInvalid={!!errores.password}
+                />
+                <Form.Control.Feedback type="invalid">{errores.password}</Form.Control.Feedback>
+                {esEdicion && (
+                  <Form.Text muted>Déjala vacía para conservar la actual.</Form.Text>
+                )}
+              </Form.Group>
+            </Col>
+            <Col md={6}>
               <Form.Group className="mb-3" controlId="tipo">
                 <Form.Label>Tipo de usuario</Form.Label>
                 <Form.Select
                   name="tipo"
                   value={valores.tipo}
                   onChange={cambiar}
-                  isInvalid={!!errores.tipo}
+                  isInvalid={!!errores.tipo || !!errores.rol}
                 >
                   <option value="">-- Seleccione --</option>
                   {tiposUsuario.map((t) => (
@@ -198,9 +276,12 @@ function FormularioUsuario() {
                     </option>
                   ))}
                 </Form.Select>
-                <Form.Control.Feedback type="invalid">{errores.tipo}</Form.Control.Feedback>
+                <Form.Control.Feedback type="invalid">{errores.tipo || errores.rol}</Form.Control.Feedback>
               </Form.Group>
             </Col>
+          </Row>
+
+          <Row>
             <Col md={6}>
               <Form.Group className="mb-3" controlId="region">
                 <Form.Label>Región</Form.Label>
@@ -220,9 +301,6 @@ function FormularioUsuario() {
                 <Form.Control.Feedback type="invalid">{errores.region}</Form.Control.Feedback>
               </Form.Group>
             </Col>
-          </Row>
-
-          <Row>
             <Col md={6}>
               <Form.Group className="mb-3" controlId="comuna">
                 <Form.Label>Comuna</Form.Label>
@@ -243,24 +321,23 @@ function FormularioUsuario() {
                 <Form.Control.Feedback type="invalid">{errores.comuna}</Form.Control.Feedback>
               </Form.Group>
             </Col>
-            <Col md={6}>
-              <Form.Group className="mb-3" controlId="direccion">
-                <Form.Label>Dirección</Form.Label>
-                <Form.Control
-                  name="direccion"
-                  maxLength={300}
-                  value={valores.direccion}
-                  onChange={cambiar}
-                  isInvalid={!!errores.direccion}
-                />
-                <Form.Control.Feedback type="invalid">{errores.direccion}</Form.Control.Feedback>
-              </Form.Group>
-            </Col>
           </Row>
 
+          <Form.Group className="mb-3" controlId="direccion">
+            <Form.Label>Dirección</Form.Label>
+            <Form.Control
+              name="direccion"
+              maxLength={300}
+              value={valores.direccion}
+              onChange={cambiar}
+              isInvalid={!!errores.direccion}
+            />
+            <Form.Control.Feedback type="invalid">{errores.direccion}</Form.Control.Feedback>
+          </Form.Group>
+
           <div className="d-flex gap-2">
-            <Button type="submit" variant="success">
-              Guardar usuario
+            <Button type="submit" variant="success" disabled={guardando}>
+              {guardando ? 'Guardando…' : 'Guardar usuario'}
             </Button>
             <Button as={Link} to="/admin/usuarios" variant="outline-secondary">
               Cancelar

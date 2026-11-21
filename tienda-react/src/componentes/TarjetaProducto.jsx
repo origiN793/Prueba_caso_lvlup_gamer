@@ -9,7 +9,6 @@ function TarjetaProducto({ producto, onAgregar }) {
 
   return (
     <Card className="h-100 shadow-sm">
-      {/* Enlace dinámico: arma la URL con el código del producto */}
       <Link to={`/producto/${codigo}`}>
         <Card.Img variant="top" src={imagen} alt={nombre} className="imagen-producto" />
       </Link>

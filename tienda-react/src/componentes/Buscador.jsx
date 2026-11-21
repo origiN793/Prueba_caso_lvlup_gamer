@@ -1,7 +1,5 @@
 import { Form, Row, Col } from 'react-bootstrap'
 
-// Formulario CONTROLADO: el valor de cada campo vive en el estado de App.
-// El input muestra lo que dice el estado (value) y avisa cada cambio (onChange).
 function Buscador({ texto, onCambiarTexto, categoria, onCambiarCategoria, categorias }) {
   return (
     <Form className="mb-4" onSubmit={(evento) => evento.preventDefault()}>

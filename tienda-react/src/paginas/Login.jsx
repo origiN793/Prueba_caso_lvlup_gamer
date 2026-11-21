@@ -1,50 +1,48 @@
 import { useState } from 'react'
 import { Container, Card, Form, Button, Alert } from 'react-bootstrap'
 import { Link, useLocation, useNavigate } from 'react-router'
-import { obtenerUsuarios } from '../data/adminDatos.js'
+import { iniciarSesionApi } from '../servicios/auth.js'
+import { mensajeDeError } from '../servicios/errores.js'
 import { validarCorreo, validarPassword } from '../utils/validaciones.js'
 
 function Login({ onIniciarSesion }) {
   const [valores, setValores] = useState({ correo: '', clave: '' })
   const [errores, setErrores] = useState({})
   const [exito, setExito] = useState(false)
+  const [errorServidor, setErrorServidor] = useState(null)
+  const [enviando, setEnviando] = useState(false)
   const navegar = useNavigate()
-  const ubicacion = useLocation() // ubicacion.state.desde: la página que pidió iniciar sesión
+  const ubicacion = useLocation()
 
   function cambiar(evento) {
     const { name, value } = evento.target
     setValores((actuales) => ({ ...actuales, [name]: value }))
   }
 
-  function enviar(evento) {
+  async function enviar(evento) {
     evento.preventDefault()
+    setErrorServidor(null)
 
     const nuevosErrores = {
       correo: validarCorreo(valores.correo),
       clave: validarPassword(valores.clave),
     }
-
-    // Si el formato es correcto, buscamos la cuenta entre los usuarios registrados
-    let usuario = null
-    if (nuevosErrores.correo === '') {
-      const correo = valores.correo.trim().toLowerCase()
-      usuario = obtenerUsuarios().find((u) => u.correo.toLowerCase() === correo)
-      if (!usuario) nuevosErrores.correo = 'No existe una cuenta con ese correo.'
-    }
     setErrores(nuevosErrores)
 
-    if (Object.values(nuevosErrores).every((mensaje) => mensaje === '')) {
-      // Guardamos solo lo necesario (nunca contraseñas)
-      onIniciarSesion({
-        id: usuario.id,
-        nombre: usuario.nombre,
-        correo: usuario.correo,
-        tipo: usuario.tipo,
-      })
+    if (!Object.values(nuevosErrores).every((mensaje) => mensaje === '')) return
+
+    setEnviando(true)
+    try {
+      const sesion = await iniciarSesionApi(valores.correo.trim(), valores.clave)
+      onIniciarSesion(sesion)
       setExito(true)
 
-      const destino = ubicacion.state?.desde ?? (usuario.tipo === 'Administrador' ? '/admin' : '/')
+      const destino = ubicacion.state?.desde ?? (sesion.tipo === 'Cliente' ? '/' : '/admin')
       setTimeout(() => navegar(destino), 1000)
+    } catch (e) {
+      setErrorServidor(mensajeDeError(e))
+    } finally {
+      setEnviando(false)
     }
   }
 
@@ -59,6 +57,7 @@ function Login({ onIniciarSesion }) {
           </Alert>
         )}
         {exito && <Alert variant="success">Sesión iniciada correctamente.</Alert>}
+        {errorServidor && <Alert variant="danger">{errorServidor}</Alert>}
 
         <Form onSubmit={enviar} noValidate>
           <Form.Group className="mb-3" controlId="correo">
@@ -86,8 +85,8 @@ function Login({ onIniciarSesion }) {
             <Form.Control.Feedback type="invalid">{errores.clave}</Form.Control.Feedback>
           </Form.Group>
 
-          <Button type="submit" variant="success" className="w-100">
-            Iniciar sesión
+          <Button type="submit" variant="success" className="w-100" disabled={enviando || exito}>
+            {enviando ? 'Ingresando…' : 'Iniciar sesión'}
           </Button>
         </Form>
 

@@ -1,15 +1,6 @@
-/* =========================================
-   validaciones.js
-   Funciones que revisan si los datos de un
-   formulario son validos. Cada funcion
-   devuelve true si esta correcto o false si
-   hay un error (y muestra el mensaje).
-   ========================================= */
 
-// Lista de dominios de correo permitidos
 var dominiosPermitidos = ["duoc.cl", "profesor.duoc.cl", "gmail.com"];
 
-// Muestra un mensaje de error debajo del campo indicado
 function mostrarError(idCampo, mensaje) {
   var campo = document.getElementById(idCampo);
   var contenedor = campo.closest(".campo");
@@ -19,7 +10,6 @@ function mostrarError(idCampo, mensaje) {
   spanError.textContent = mensaje;
 }
 
-// Quita el mensaje de error de un campo (cuando ya quedo correcto)
 function quitarError(idCampo) {
   var campo = document.getElementById(idCampo);
   var contenedor = campo.closest(".campo");
@@ -29,7 +19,6 @@ function quitarError(idCampo) {
   spanError.textContent = "";
 }
 
-// Valida que un campo de texto no este vacio
 function validarNoVacio(idCampo, nombreCampo) {
   var valor = document.getElementById(idCampo).value.trim();
 
@@ -42,7 +31,6 @@ function validarNoVacio(idCampo, nombreCampo) {
   return true;
 }
 
-// Valida que el texto no supere una cantidad maxima de caracteres
 function validarLargoMaximo(idCampo, nombreCampo, maximo) {
   var valor = document.getElementById(idCampo).value.trim();
 
@@ -55,7 +43,6 @@ function validarLargoMaximo(idCampo, nombreCampo, maximo) {
   return true;
 }
 
-// Valida el formato y dominio de un correo electronico
 function validarCorreo(idCampo) {
   var valor = document.getElementById(idCampo).value.trim();
 
@@ -69,7 +56,6 @@ function validarCorreo(idCampo) {
     return false;
   }
 
-  // Expresion regular simple para revisar el formato de correo
   var formatoCorrecto = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(valor);
 
   if (!formatoCorrecto) {
@@ -77,7 +63,6 @@ function validarCorreo(idCampo) {
     return false;
   }
 
-  // Sacamos el dominio (lo que viene despues del @)
   var dominio = valor.split("@")[1].toLowerCase();
   var dominioValido = false;
 
@@ -96,7 +81,6 @@ function validarCorreo(idCampo) {
   return true;
 }
 
-// Valida que la contrasena tenga entre 4 y 10 caracteres
 function validarPassword(idCampo) {
   var valor = document.getElementById(idCampo).value;
 
@@ -114,7 +98,6 @@ function validarPassword(idCampo) {
   return true;
 }
 
-// Valida que dos contrasenas sean iguales (confirmar contrasena)
 function validarConfirmacionPassword(idClave, idConfirmacion) {
   var clave = document.getElementById(idClave).value;
   var confirmacion = document.getElementById(idConfirmacion).value;
@@ -133,7 +116,6 @@ function validarConfirmacionPassword(idClave, idConfirmacion) {
   return true;
 }
 
-// Valida un numero, revisando que no sea menor a un minimo
 function validarNumeroMinimo(idCampo, nombreCampo, minimo) {
   var valor = document.getElementById(idCampo).value;
 
@@ -153,7 +135,6 @@ function validarNumeroMinimo(idCampo, nombreCampo, minimo) {
   return true;
 }
 
-// Valida un RUN chileno simple (sin puntos ni guion), largo entre 7 y 9
 function validarRUN(idCampo) {
   var valor = document.getElementById(idCampo).value.trim().toUpperCase();
 
@@ -167,7 +148,6 @@ function validarRUN(idCampo) {
     return false;
   }
 
-  // Revisa que solo tenga numeros y, al final, opcionalmente una K
   var formatoCorrecto = /^[0-9]+[0-9K]$/.test(valor);
 
   if (!formatoCorrecto) {

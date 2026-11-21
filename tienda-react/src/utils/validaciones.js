@@ -12,12 +12,10 @@ export function validarCorreo(valor) {
   if (texto === '') return 'El correo es obligatorio.'
   if (texto.length > 100) return 'El correo no puede tener más de 100 caracteres.'
 
-  // Expresión regular simple para revisar el formato
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(texto)) {
     return 'Ingresa un correo con formato válido.'
   }
 
-  // El dominio es lo que viene después del @
   const dominio = texto.split('@')[1].toLowerCase()
   if (!dominiosPermitidos.includes(dominio)) {
     return 'Solo se aceptan correos @duoc.cl, @profesor.duoc.cl o @gmail.com.'
@@ -41,7 +39,6 @@ export function validarTexto(valor, etiqueta, maximo, sufijo = 'obligatorio') {
   return ''
 }
 
-// Contraseña entre 4 y 10 caracteres
 export function validarPassword(valor) {
   if (valor === '') return 'La contraseña es obligatoria.'
   if (valor.length < 4 || valor.length > 10) {
@@ -56,7 +53,6 @@ export function validarConfirmacion(clave, confirmacion) {
   return ''
 }
 
-// RUN
 export function validarRUN(valor) {
   const texto = valor.trim().toUpperCase()
   if (texto === '') return 'El RUN es obligatorio.'
@@ -69,12 +65,10 @@ export function validarRUN(valor) {
   return ''
 }
 
-// Para los selects de región y comuna
 export function validarSeleccion(valor, texto) {
   return valor === '' ? `Debes seleccionar ${texto}.` : ''
 }
 
-// Número obligatorio que no puede ser menor a un mínimo
 export function validarNumeroMinimo(valor, etiqueta, minimo) {
   if (valor === '') return `${etiqueta} es obligatorio.`
   const numero = Number(valor)

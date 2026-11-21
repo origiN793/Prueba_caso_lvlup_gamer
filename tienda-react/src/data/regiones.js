@@ -1,4 +1,3 @@
-// Regiones de Chile con sus comunas, para el formulario de registro.
 
 const regiones = [
   {

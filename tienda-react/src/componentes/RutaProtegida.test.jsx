@@ -2,7 +2,6 @@ import { render, screen } from '@testing-library/react'
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router'
 import RutaProtegida from './RutaProtegida'
 
-// Página falsa de login que muestra de dónde venía el usuario
 function LoginFalso() {
     const ubicacion = useLocation()
     return <p>Login (desde: {ubicacion.state?.desde ?? 'ninguna'})</p>
@@ -48,5 +47,21 @@ describe('RutaProtegida', () => {
     it('con sesión de administrador en ruta solo admin deja pasar', () => {
     mostrar({ tipo: 'Administrador' }, { soloAdmin: true })
     expect(screen.getByText('Panel privado')).toBeInTheDocument()
+    })
+
+    it('con roles, el vendedor entra si su tipo está en la lista', () => {
+    mostrar({ tipo: 'Vendedor' }, { roles: ['Administrador', 'Vendedor'] })
+    expect(screen.getByText('Panel privado')).toBeInTheDocument()
+    })
+
+    it('con roles, el cliente no entra si su tipo no está en la lista', () => {
+    mostrar({ tipo: 'Cliente' }, { roles: ['Administrador', 'Vendedor'] })
+    expect(screen.getByText('Pantalla de inicio')).toBeInTheDocument()
+    expect(screen.queryByText('Panel privado')).not.toBeInTheDocument()
+    })
+
+    it('un vendedor no entra a una ruta solo admin', () => {
+    mostrar({ tipo: 'Vendedor' }, { soloAdmin: true })
+    expect(screen.getByText('Pantalla de inicio')).toBeInTheDocument()
     })
 })

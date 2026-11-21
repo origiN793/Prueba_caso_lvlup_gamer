@@ -2,10 +2,11 @@ import { useState, useEffect } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Container, Row, Col, Badge, Button, Alert, InputGroup, Form } from 'react-bootstrap'
 import Catalogo from '../componentes/Catalogo.jsx'
-import { obtenerProductos } from '../data/adminDatos.js'
+import { Cargando, ErrorCarga } from '../componentes/EstadoCarga.jsx'
+import { listarProductos, obtenerProductoPorCodigo } from '../servicios/productos.js'
+import { mensajeDeError } from '../servicios/errores.js'
 import { formatearPrecio } from '../utils/formato.js'
 
-// Dibuja un producto. Se separa para poder reiniciar su estado con "key".
 function Ficha({ producto, relacionados, onAgregar }) {
   const navegar = useNavigate()
   const [cantidad, setCantidad] = useState(1)
@@ -14,7 +15,6 @@ function Ficha({ producto, relacionados, onAgregar }) {
   const agotado = producto.stock <= 0
   const stockBajo = !agotado && producto.stock <= producto.stockCritico
 
-  // La cantidad siempre queda entre 1 y el stock disponible
   function cambiarCantidad(valor) {
     const numero = Number(valor)
     if (isNaN(numero)) return
@@ -22,13 +22,11 @@ function Ficha({ producto, relacionados, onAgregar }) {
   }
 
   function agregar() {
-    // onAgregar devuelve true si se pudo agregar
     setAgregado(onAgregar(producto, cantidad))
   }
 
   return (
     <Container className="py-4">
-      {/* navegar(-1) equivale al botón "atrás" del navegador */}
       <Button variant="outline-secondary" size="sm" className="mb-3" onClick={() => navegar(-1)}>
         ← Volver
       </Button>
@@ -103,18 +101,63 @@ function Ficha({ producto, relacionados, onAgregar }) {
 }
 
 function DetalleProducto({ onAgregar }) {
-  // El código viene de la URL: /producto/CO001 → "CO001" (ya es texto, no hace falta Number)
   const { codigo } = useParams()
-  const [productos] = useState(obtenerProductos)
-  const producto = productos.find((p) => p.codigo === codigo)
 
-  // Al cambiar de producto (por ejemplo, desde un relacionado) volvemos arriba
+  const [producto, setProducto] = useState(null)
+  const [relacionados, setRelacionados] = useState([])
+  const [cargando, setCargando] = useState(true)
+  const [error, setError] = useState(null)
+  const [noExiste, setNoExiste] = useState(false)
+  const [intento, setIntento] = useState(0)
+
   useEffect(() => {
     window.scrollTo(0, 0)
-  }, [codigo])
 
-  // Un código inventado (/producto/XYZ) muestra un mensaje claro
-  if (!producto) {
+    let ignorar = false
+    async function cargar() {
+      setCargando(true)
+      setError(null)
+      setNoExiste(false)
+      try {
+        const datos = await obtenerProductoPorCodigo(codigo)
+
+        let mismos = []
+        try {
+          mismos = (await listarProductos(datos.categoria)).filter((p) => p.codigo !== datos.codigo)
+        } catch {
+          mismos = []
+        }
+
+        if (!ignorar) {
+          setProducto(datos)
+          setRelacionados(mismos)
+        }
+      } catch (e) {
+        if (ignorar) return
+        if (e.response?.status === 404) {
+          setNoExiste(true)
+        } else {
+          setError(mensajeDeError(e))
+        }
+      } finally {
+        if (!ignorar) setCargando(false)
+      }
+    }
+    cargar()
+    return () => {
+      ignorar = true
+    }
+  }, [codigo, intento])
+
+  if (cargando) {
+    return (
+      <Container className="py-4">
+        <Cargando mensaje="Cargando producto…" />
+      </Container>
+    )
+  }
+
+  if (noExiste) {
     return (
       <Container className="py-4">
         <Alert variant="danger">No existe el producto {codigo}.</Alert>
@@ -125,10 +168,17 @@ function DetalleProducto({ onAgregar }) {
     )
   }
 
-  // Relacionados: misma categoría, distinto código
-  const relacionados = productos.filter(
-    (p) => p.categoria === producto.categoria && p.codigo !== producto.codigo,
-  )
+  if (error) {
+    return (
+      <Container className="py-4">
+        <ErrorCarga
+          titulo="No pudimos cargar el producto"
+          mensaje={error}
+          onReintentar={() => setIntento((n) => n + 1)}
+        />
+      </Container>
+    )
+  }
 
   return <Ficha key={producto.codigo} producto={producto} relacionados={relacionados} onAgregar={onAgregar} />
 }

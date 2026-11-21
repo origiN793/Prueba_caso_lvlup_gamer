@@ -48,7 +48,6 @@ describe('Buscador', () => {
 
     it('enviar el formulario no recarga la página (se cancela el submit)', () => {
     const { container } = mostrar()
-    // fireEvent devuelve false cuando el evento fue cancelado con preventDefault
     expect(fireEvent.submit(container.querySelector('form'))).toBe(false)
     })
 })

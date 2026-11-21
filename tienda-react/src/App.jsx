@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react'
-import { Routes, Route } from 'react-router'
+import { Routes, Route, Navigate } from 'react-router'
 import { obtenerSesion, guardarSesion, borrarSesion } from './utils/sesion.js'
+import { obtenerPerfil } from './servicios/auth.js'
+import { EVENTO_SESION_EXPIRADA } from './servicios/api.js'
 
 
 import Layout from './componentes/Layout.jsx'
@@ -23,6 +25,8 @@ import ProductosAdmin from './paginas/admin/ProductosAdmin.jsx'
 import FormularioProducto from './paginas/admin/FormularioProducto.jsx'
 import UsuariosAdmin from './paginas/admin/UsuariosAdmin.jsx'
 import FormularioUsuario from './paginas/admin/FormularioUsuario.jsx'
+import BoletasAdmin from './paginas/admin/BoletasAdmin.jsx'
+import DetalleBoletaAdmin from './paginas/admin/DetalleBoletaAdmin.jsx'
 
 const CLAVE_CARRITO = 'carrito-levelup'
 
@@ -35,12 +39,21 @@ function cargarCarritoGuardado() {
   }
 }
 
+function cargarSesionGuardada() {
+  const guardada = obtenerSesion()
+  if (guardada && !guardada.accessToken) {
+    borrarSesion()
+    return null
+  }
+  return guardada
+}
+
 function App() {
 
   const [carrito, setCarrito] = useState(cargarCarritoGuardado)
   const [mostrarCarrito, setMostrarCarrito] = useState(false)
 
-  const [sesion, setSesion] = useState(obtenerSesion)
+  const [sesion, setSesion] = useState(cargarSesionGuardada)
 
   function iniciarSesion(usuario) {
     guardarSesion(usuario)
@@ -51,6 +64,27 @@ function App() {
     borrarSesion()
     setSesion(null)
   }
+
+  useEffect(() => {
+    function alExpirar() {
+      setSesion(null)
+    }
+    window.addEventListener(EVENTO_SESION_EXPIRADA, alExpirar)
+    return () => window.removeEventListener(EVENTO_SESION_EXPIRADA, alExpirar)
+  }, [])
+
+  useEffect(() => {
+    if (!obtenerSesion()?.accessToken) return
+    obtenerPerfil()
+      .then((perfil) => {
+        const actual = obtenerSesion()
+        if (!actual) return
+        const actualizada = { ...actual, ...perfil }
+        guardarSesion(actualizada)
+        setSesion(actualizada)
+      })
+      .catch(() => {})
+  }, [])
 
   useEffect(() => {
     localStorage.setItem(CLAVE_CARRITO, JSON.stringify(carrito))
@@ -105,7 +139,6 @@ function App() {
   return (
     <>
       <Routes>
-        {/* ---------- Tienda ---------- */}
         <Route
           path="/"
           element={<Layout cantidad={cantidadTotal} onVerCarrito={() => setMostrarCarrito(true)} sesion={sesion} onCerrarSesion={cerrarSesion} />}
@@ -119,26 +152,34 @@ function App() {
           <Route path="contacto" element={<Contacto />} />
           <Route path="login" element={<Login onIniciarSesion={iniciarSesion} />} />
           <Route path="registro" element={<Registro />} />
-          {/* Comodín: atrapa cualquier dirección que no coincida con las anteriores */}
           <Route path="*" element={<NoEncontrada />} />
         </Route>
 
-        {/* ---------- Panel de administración: solo para administradores ---------- */}
-        <Route element={<RutaProtegida sesion={sesion} soloAdmin />}>
+        <Route element={<RutaProtegida sesion={sesion} roles={['Administrador', 'Vendedor']} />}>
           <Route path="/admin" element={<AdminLayout sesion={sesion} onCerrarSesion={cerrarSesion} />}>
-            <Route index element={<Dashboard />} />
-            <Route path="productos" element={<ProductosAdmin />} />
-            <Route path="productos/nuevo" element={<FormularioProducto />} />
-            <Route path="productos/editar/:id" element={<FormularioProducto />} />
-            <Route path="usuarios" element={<UsuariosAdmin />} />
-            <Route path="usuarios/nuevo" element={<FormularioUsuario />} />
-            <Route path="usuarios/editar/:id" element={<FormularioUsuario />} />
+            <Route
+              index
+              element={sesion?.tipo === 'Administrador' ? <Dashboard /> : <Navigate to="/admin/productos" replace />}
+            />
+            <Route path="productos" element={<ProductosAdmin soloLectura={sesion?.tipo !== 'Administrador'} />} />
+            <Route path="productos/ver/:id" element={<FormularioProducto soloLectura />} />
+            <Route path="boletas" element={<BoletasAdmin />} />
+            <Route path="boletas/:id" element={<DetalleBoletaAdmin />} />
+
+            <Route element={<RutaProtegida sesion={sesion} soloAdmin />}>
+              <Route path="productos/nuevo" element={<FormularioProducto />} />
+              <Route path="productos/editar/:id" element={<FormularioProducto />} />
+              <Route path="usuarios" element={<UsuariosAdmin />} />
+              <Route path="usuarios/nuevo" element={<FormularioUsuario />} />
+              <Route path="usuarios/editar/:id" element={<FormularioUsuario />} />
+            </Route>
           </Route>
         </Route>
       </Routes>
 
       <Carrito
         mostrar={mostrarCarrito}
+        sesion={sesion}
         onCerrar={() => setMostrarCarrito(false)}
         carrito={carrito}
         onCambiarCantidad={cambiarCantidad}
