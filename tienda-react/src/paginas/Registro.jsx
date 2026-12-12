@@ -119,6 +119,7 @@ function Registro() {
                 <Form.Control
                   name="run"
                   maxLength={9}
+                  autoComplete="off"
                   placeholder="19011022K"
                   value={valores.run}
                   onChange={cambiar}
@@ -133,6 +134,7 @@ function Registro() {
                 <Form.Control
                   name="nombre"
                   maxLength={50}
+                  autoComplete="given-name"
                   value={valores.nombre}
                   onChange={cambiar}
                   isInvalid={!!errores.nombre}
@@ -149,6 +151,7 @@ function Registro() {
                 <Form.Control
                   name="apellidos"
                   maxLength={100}
+                  autoComplete="family-name"
                   value={valores.apellidos}
                   onChange={cambiar}
                   isInvalid={!!errores.apellidos}
@@ -163,6 +166,7 @@ function Registro() {
                   type="email"
                   name="correo"
                   maxLength={100}
+                  autoComplete="email"
                   value={valores.correo}
                   onChange={cambiar}
                   isInvalid={!!errores.correo}
@@ -179,6 +183,7 @@ function Registro() {
                 <Form.Control
                   type="password"
                   name="clave"
+                  autoComplete="new-password"
                   value={valores.clave}
                   onChange={cambiar}
                   isInvalid={!!errores.clave}
@@ -192,6 +197,7 @@ function Registro() {
                 <Form.Control
                   type="password"
                   name="confirmar"
+                  autoComplete="new-password"
                   value={valores.confirmar}
                   onChange={cambiar}
                   isInvalid={!!errores.confirmar}
@@ -209,6 +215,7 @@ function Registro() {
                   type="tel"
                   name="telefono"
                   placeholder="+56 9 1234 5678"
+                  autoComplete="tel"
                   value={valores.telefono}
                   onChange={cambiar}
                 />
@@ -259,6 +266,7 @@ function Registro() {
             <Form.Control
               name="direccion"
               maxLength={300}
+              autoComplete="street-address"
               value={valores.direccion}
               onChange={cambiar}
               isInvalid={!!errores.direccion}

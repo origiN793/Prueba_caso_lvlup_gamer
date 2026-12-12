@@ -52,6 +52,7 @@ function Contacto() {
               type="text"
               name="nombre"
               maxLength={100}
+              autoComplete="name"
               value={valores.nombre}
               onChange={cambiar}
               isInvalid={!!errores.nombre}
@@ -65,6 +66,7 @@ function Contacto() {
               type="email"
               name="correo"
               maxLength={100}
+              autoComplete="email"
               value={valores.correo}
               onChange={cambiar}
               isInvalid={!!errores.correo}

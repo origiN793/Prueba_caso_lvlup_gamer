@@ -66,6 +66,7 @@ function Login({ onIniciarSesion }) {
               type="email"
               name="correo"
               maxLength={100}
+              autoComplete="email"
               value={valores.correo}
               onChange={cambiar}
               isInvalid={!!errores.correo}
@@ -78,6 +79,7 @@ function Login({ onIniciarSesion }) {
             <Form.Control
               type="password"
               name="clave"
+              autoComplete="current-password"
               value={valores.clave}
               onChange={cambiar}
               isInvalid={!!errores.clave}
