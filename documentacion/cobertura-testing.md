@@ -1,45 +1,127 @@
 # Documento de Cobertura de Testing
 
-## Frontend
-Herramientas: Vitest 5, Testing Library y V8 Coverage.
+## 1. Objetivo
 
-Comandos:
+Este documento describe el entorno, herramientas, casos, resultados y
+limitaciones de las pruebas frontend y backend.
+
+## 2. Frontend
+
+### Herramientas
+
+- Vitest 5.
+- Testing Library.
+- Jest DOM.
+- User Event.
+- V8 Coverage.
+- jsdom.
+
+### Comandos
+
 ```bash
+cd tienda-react
 npm run test:ejecutar
 npm run test:cobertura
 ```
 
-Cobertura generada en `tienda-react/coverage/index.html`.
+El reporte HTML se genera en `tienda-react/coverage/index.html`.
 
-Resultado real del comando `npm run test:cobertura`:
+### Resultados verificados
 
 - 25 archivos de prueba.
 - 143 pruebas aprobadas.
-- Statements: 79.95%.
-- Branches: 66.06%.
-- Functions: 77.94%.
-- Lines: 82.13%.
+- Statements: 79,95 %.
+- Branches: 66,06 %.
+- Functions: 77,94 %.
+- Lines: 82,13 %.
 
-Casos cubiertos: validaciones de formularios, RUN, formato de precios, roles,
-sesión, servicios/interceptores, login, registro, carrito, catálogo, contacto,
-encabezado, rutas protegidas, páginas administrativas, formularios administrativos
-y detalle de producto.
+### Estrategia de pruebas
 
-También se cubre el pago exitoso y el rechazo del servidor al crear una boleta,
-así como el rechazo de credenciales incorrectas en el login.
+- Los servicios se simulan con `vi.mock`.
+- Los componentes se renderizan con `MemoryRouter`.
+- `userEvent` simula interacción real.
+- `waitFor` y `findBy...` esperan operaciones asincrónicas.
+- `localStorage` se usa para probar persistencia de sesión.
+- Las respuestas HTTP se simulan para probar éxito y error.
 
-## Backend
-El backend externo no está incluido en este repositorio. Debe cubrir sus
-controladores, servicios y repositorios con pruebas JUnit/Spring Boot y conservar
-el informe de cobertura del repositorio backend como parte del entregable.
+### Casos cubiertos
 
-Para confirmar la corrección de autenticación, el backend debe comprobar
-la contraseña con BCrypt y contar con pruebas de contraseña correcta e incorrecta.
+- validaciones de formularios y RUN;
+- formato de precios;
+- roles y sesión;
+- login correcto y credenciales rechazadas;
+- registro;
+- catálogo y detalle;
+- carrito, pago correcto y pago rechazado;
+- rutas protegidas;
+- servicios Axios e interceptores;
+- páginas administrativas;
+- formularios de productos y usuarios;
+- boletas y detalle.
 
-Verificación realizada sobre el backend externo:
+### Análisis
 
-- 24 pruebas JUnit aprobadas.
-- `AuthServiceTest` verifica credenciales correctas, contraseña incorrecta,
-  correo inexistente y usuario desactivado.
-- `UsuarioServiceTest` verifica que la contraseña guardada no sea texto plano
-  y que BCrypt pueda compararla.
+La cobertura supera el 79 % de statements y el 82 % de líneas. Los archivos
+administrativos mejoraron notablemente con las nuevas pruebas. El archivo
+`App.jsx` y `AdminLayout.jsx` siguen con cobertura baja porque dependen de
+rutas completas y navegación de la aplicación.
+
+## 3. Backend
+
+El backend externo está en:
+`https://github.com/origiN793/backend-pagina-lvl-up`.
+
+### Herramientas
+
+- JUnit 5.
+- Mockito.
+- Spring Boot Test.
+- BCryptPasswordEncoder.
+
+### Comando
+
+```bash
+cd backend-pagina-lvl-up
+mvn test
+```
+
+### Resultados verificados
+
+- 24 pruebas aprobadas.
+- 0 fallos.
+- 0 errores.
+- 0 pruebas omitidas.
+
+### Casos cubiertos
+
+- credenciales correctas;
+- contraseña incorrecta;
+- correo inexistente;
+- usuario desactivado;
+- renovación de tokens;
+- hash BCrypt y comparación;
+- creación, actualización y eliminación de usuarios;
+- productos;
+- boletas;
+- generación y validación de JWT.
+
+### Cobertura pendiente
+
+El backend no tiene JaCoCo configurado ni un reporte de porcentajes. Para
+completar el entregable debe agregarse el plugin JaCoCo y conservar el reporte
+HTML generado.
+
+## 4. Calidad y límites
+
+- Las pruebas frontend verifican componentes y lógica, pero no reemplazan
+  pruebas E2E con navegador real.
+- Las pruebas backend unitarias verifican servicios; faltan pruebas de
+  integración de controladores y seguridad.
+- La cobertura no demuestra ausencia de errores por sí sola.
+- Los resultados deben volver a ejecutarse después de cualquier cambio.
+
+## 5. Evidencia
+
+- Frontend: `tienda-react/coverage/index.html`.
+- Backend: salida de `mvn test` y reporte Surefire en `target/surefire-reports`.
+- Documento de resultados: este archivo.
