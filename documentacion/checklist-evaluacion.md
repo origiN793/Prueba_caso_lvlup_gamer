@@ -13,13 +13,19 @@
 - [x] Bootstrap y diseño responsivo.
 - [x] Estado, propiedades y persistencia local implementados.
 - [x] Vitest y Testing Library configurados.
-- [x] 136 pruebas frontend ejecutables.
-- [x] Informe de cobertura frontend generado con 60.02% de statements,
-  50.5% de branches, 60.45% de functions y 61.73% de lines.
+- [x] 143 pruebas frontend ejecutables.
+- [x] Informe de cobertura frontend generado con 79.95% de statements,
+  66.06% de branches, 77.94% de functions y 82.13% de lines.
 - [x] Backend Spring Boot mantenido en repositorio externo.
+- [x] Backend externo verifica contraseñas con BCrypt y cuenta con pruebas de
+  contraseña correcta e incorrecta.
+- [x] 24 pruebas backend ejecutables y aprobadas.
 - [x] Integración frontend configurada mediante Axios y `/api/v1`.
 - [x] CRUD consumido desde servicios React.
 - [x] JWT, refresh token y rutas protegidas implementados en el frontend.
+- [x] Pago exitoso y rechazo del servidor cubiertos por pruebas.
+- [x] Rechazo de credenciales incorrectas cubierto por pruebas.
+- [x] Páginas y formularios administrativos cubiertos por pruebas.
 - [x] ERS, manual de usuario y documentación de APIs creados.
 
 ## Pendiente de entrega externa

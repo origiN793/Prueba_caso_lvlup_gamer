@@ -93,4 +93,19 @@ describe('Carrito', () => {
     expect(await screen.findByText(/Boleta n.º 7/)).toBeVisible()
     expect(callbacks.onVaciar).toHaveBeenCalledTimes(1)
   })
+
+  it('muestra el error y conserva el carrito cuando falla el pago', async () => {
+    const usuario = userEvent.setup()
+    crearBoleta.mockRejectedValue({
+      response: { status: 409, data: { mensaje: 'No hay stock suficiente.' } },
+    })
+    const callbacks = mostrar()
+    await screen.findByText('PlayStation 5')
+
+    await usuario.click(screen.getByRole('button', { name: 'Pagar' }))
+
+    expect(await screen.findByText('No hay stock suficiente.')).toBeVisible()
+    expect(callbacks.onVaciar).not.toHaveBeenCalled()
+    expect(screen.getByText('PlayStation 5')).toBeVisible()
+  })
 })

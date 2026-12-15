@@ -64,4 +64,22 @@ describe('Login', () => {
     expect(iniciarSesionApi).toHaveBeenCalledWith('ana@gmail.com', '1234')
     expect(onIniciarSesion).toHaveBeenCalledWith(sesion)
   })
+
+  it('muestra el error cuando el servidor rechaza las credenciales', async () => {
+    const usuario = userEvent.setup()
+    iniciarSesionApi.mockRejectedValue({
+      response: {
+        status: 401,
+        data: { mensaje: 'Correo o contraseña incorrectos.' },
+      },
+    })
+    const onIniciarSesion = mostrar()
+
+    await usuario.type(screen.getByLabelText('Correo electrónico'), 'ana@gmail.com')
+    await usuario.type(screen.getByLabelText('Contraseña'), 'incorrecta')
+    await usuario.click(screen.getByRole('button', { name: 'Iniciar sesión' }))
+
+    expect(await screen.findByText('Correo o contraseña incorrectos.')).toBeVisible()
+    expect(onIniciarSesion).not.toHaveBeenCalled()
+  })
 })
