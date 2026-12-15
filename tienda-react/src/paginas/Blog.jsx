@@ -24,7 +24,7 @@ function Blog() {
       </Card>
 
       {articulos.map((articulo) => (
-        <Card key={articulo.id} className="mb-3 shadow-sm">
+        <Card as="article" key={articulo.id} className="mb-3 shadow-sm">
           <Row className="g-0 align-items-center">
             <Col md={4}>
               <Card.Img

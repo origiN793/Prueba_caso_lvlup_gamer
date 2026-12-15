@@ -68,11 +68,15 @@ describe('validarCorreo', () => {
 
 describe('validarRUN', () => {
     it('acepta un RUN válido', () => {
-        expect(validarRUN('19011022K')).toBe('')
+        expect(validarRUN('190110222')).toBe('')
     })
 
     it('acepta la K en minúscula', () => {
-        expect(validarRUN('19011022k')).toBe('')
+        expect(validarRUN('1000005k')).toBe('')
+    })
+
+    it('rechaza un dígito verificador incorrecto', () => {
+        expect(validarRUN('190110226')).toBe('El dígito verificador del RUN no es válido.')
     })
 
     it('exige un RUN', () => {

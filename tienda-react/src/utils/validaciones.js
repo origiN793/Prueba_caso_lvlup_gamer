@@ -62,6 +62,22 @@ export function validarRUN(valor) {
   if (!/^[0-9]+[0-9K]$/.test(texto)) {
     return 'El RUN debe ingresarse sin puntos ni guion. Ejemplo: 19011022K'
   }
+
+  const cuerpo = texto.slice(0, -1)
+  const digito = texto.slice(-1)
+  let suma = 0
+  let factor = 2
+
+  for (let indice = cuerpo.length - 1; indice >= 0; indice -= 1) {
+    suma += Number(cuerpo[indice]) * factor
+    factor = factor === 7 ? 2 : factor + 1
+  }
+
+  const resto = 11 - (suma % 11)
+  const esperado = resto === 11 ? '0' : resto === 10 ? 'K' : String(resto)
+  if (digito !== esperado) {
+    return 'El dígito verificador del RUN no es válido.'
+  }
   return ''
 }
 

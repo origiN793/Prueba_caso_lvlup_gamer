@@ -19,15 +19,17 @@ function Encabezado({ cantidad, onVerCarrito, sesion, onCerrarSesion }) {
         Envío gratis a todo Chile en compras sobre $50.000
       </div>
 
-      <Navbar
-        bg="dark"
-        data-bs-theme="dark"
-        expand="lg"
-        sticky="top"
-        expanded={abierta}
-        onToggle={setAbierta}
-      >
-        <Container>
+      <nav aria-label="Navegación principal">
+        <Navbar
+          as="div"
+          bg="dark"
+          data-bs-theme="dark"
+          expand="lg"
+          sticky="top"
+          expanded={abierta}
+          onToggle={setAbierta}
+        >
+          <Container>
           <Navbar.Brand as={NavLink} to="/" onClick={cerrar}>
             LEVEL-UP <span className="text-success">GAMER</span>
           </Navbar.Brand>
@@ -68,8 +70,9 @@ function Encabezado({ cantidad, onVerCarrito, sesion, onCerrarSesion }) {
               🛒 Carrito <Badge bg="success">{cantidad}</Badge>
             </Button>
           </Navbar.Collapse>
-        </Container>
-      </Navbar>
+          </Container>
+        </Navbar>
+      </nav>
     </>
   )
 }

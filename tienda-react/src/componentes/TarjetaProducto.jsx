@@ -8,7 +8,7 @@ function TarjetaProducto({ producto, onAgregar }) {
   const stockBajo = stock > 0 && stock <= stockCritico
 
   return (
-    <Card className="h-100 shadow-sm">
+    <Card as="article" className="h-100 shadow-sm">
       <Link to={`/producto/${codigo}`}>
         <Card.Img variant="top" src={imagen} alt={nombre} className="imagen-producto" />
       </Link>

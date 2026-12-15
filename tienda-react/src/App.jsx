@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Routes, Route, Navigate } from 'react-router'
+import { Alert } from 'react-bootstrap'
 import { obtenerSesion, guardarSesion, borrarSesion } from './utils/sesion.js'
 import { obtenerPerfil } from './servicios/auth.js'
 import { EVENTO_SESION_EXPIRADA } from './servicios/api.js'
@@ -52,6 +53,7 @@ function App() {
 
   const [carrito, setCarrito] = useState(cargarCarritoGuardado)
   const [mostrarCarrito, setMostrarCarrito] = useState(false)
+  const [mensajeStock, setMensajeStock] = useState(null)
 
   const [sesion, setSesion] = useState(cargarSesionGuardada)
 
@@ -101,7 +103,7 @@ function App() {
     const enCarrito = existe ? existe.cantidad : 0
 
     if (enCarrito + cantidad > producto.stock) {
-      alert(`Solo quedan ${producto.stock} unidades disponibles.`)
+      setMensajeStock(`Solo quedan ${producto.stock} unidades disponibles.`)
       return false
     }
 
@@ -138,6 +140,17 @@ function App() {
 
   return (
     <>
+      {mensajeStock && (
+        <Alert
+          variant="warning"
+          dismissible
+          onClose={() => setMensajeStock(null)}
+          className="position-fixed top-0 start-50 translate-middle-x mt-3 z-3"
+          role="alert"
+        >
+          {mensajeStock}
+        </Alert>
+      )}
       <Routes>
         <Route
           path="/"

@@ -165,12 +165,18 @@ function Registro() {
                 <Form.Control
                   type="email"
                   name="correo"
+                  list="dominios-correo"
                   maxLength={100}
                   autoComplete="email"
                   value={valores.correo}
                   onChange={cambiar}
                   isInvalid={!!errores.correo}
                 />
+                <datalist id="dominios-correo">
+                  <option value="usuario@duoc.cl" />
+                  <option value="usuario@profesor.duoc.cl" />
+                  <option value="usuario@gmail.com" />
+                </datalist>
                 <Form.Control.Feedback type="invalid">{errores.correo}</Form.Control.Feedback>
               </Form.Group>
             </Col>

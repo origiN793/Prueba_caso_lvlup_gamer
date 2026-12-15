@@ -10,8 +10,19 @@ npm run test:cobertura
 ```
 
 Cobertura generada en `tienda-react/coverage/index.html`.
-Casos cubiertos: validaciones de formularios, formato de precios, rutas protegidas,
-sesión local, roles, datos administrativos y servicios/interceptores.
+
+Resultado real del comando `npm run test:cobertura`:
+
+- 24 archivos de prueba.
+- 136 pruebas aprobadas.
+- Statements: 60.02%.
+- Branches: 50.5%.
+- Functions: 60.45%.
+- Lines: 61.73%.
+
+Casos cubiertos: validaciones de formularios, RUN, formato de precios, roles,
+sesión, servicios/interceptores, login, registro, carrito, catálogo, contacto,
+encabezado, rutas protegidas, páginas administrativas y detalle de producto.
 
 ## Backend
 El backend externo debe cubrir sus controladores, servicios y repositorios con
